@@ -1,0 +1,72 @@
+# Settings for scripts/pipeline.py (the automated experiment).
+# Problem settings (MDP, demand, network) stay in default.yaml / karachi.yaml.
+
+workers: 4                  # training jobs run in parallel (one CPU thread each)
+methods: [dqn, ppo]
+
+pilot:                      # Stage A: long run to see where learning flattens
+  days: 1000
+  val_every_days: 20
+  val_days: 10
+  seed: 0
+
+budget:                     # Stage B: training budget from the pilot curves
+  smooth_checks: 3          # rolling mean over validation checks before testing for a plateau
+  tolerance_min: 0.2        # "flat" = never improves by more than this after the plateau day
+  margin: 0.25              # budget = plateau day x (1 + margin), the later of the two methods
+  round_to: 50
+  min_days: 100
+  max_days: 2000
+
+tuning:                     # Stage C: random search, same effort for both methods
+  n_configs: 14             # per method; config 0 is always the current defaults
+  days_fraction: 0.5        # tuning runs use this fraction of the budget
+  checks: 10                # validation checks per tuning run
+  val_days: 10
+  score_last_checks: 3      # score = mean validation response time over the last checks
+  sampler_seed: 123
+  space:
+    dqn:
+      lr: [3.0e-5, 1.0e-4, 3.0e-4]
+      target_update: [250, 500, 1000]
+      eps_decay_steps: [15000, 30000, 60000]
+      batch_size: [64, 128, 256]
+      train_every: [1, 2]
+    ppo:
+      lr: [1.0e-4, 3.0e-4]
+      ent_coef: [0.0, 0.003, 0.01]
+      rollout_steps: [1024, 2048, 4096]
+      epochs: [4, 10]
+
+confirm:                    # Stage D: re-run the best configs with more seeds
+  top_k: 3
+  seeds: [0, 1, 2]
+
+final:                      # Stage E: tuned settings, full budget
+  seeds: [0, 1, 2]
+  val_every_days: 20
+  val_days: 5
+  ablation: true            # Rainbow-lite variants, using the tuned DQN settings
+  ablation_variants:
+    dueling: {dueling: true}
+    per: {per: true}
+    nstep: {n_step: 3}
+    rainbowlite: {dueling: true, per: true, n_step: 3}
+
+evaluation:                 # Stage F
+  days: 30
+  scenarios: [normal, high_closure, surge, reduced_fleet]
+  ablation_scenarios: [normal]
+
+sensitivity:                # Stage F2: traffic-multiplier sensitivity (no retraining)
+  enabled: true
+  # congestion strength relative to the configured hourly profile:
+  # alpha' = 1 - scale * (1 - alpha). 0 = no congestion, 0.5 = half, 1.5 = 50% stronger.
+  # 1.0 is the evaluate stage's normal-scenario result and is reused, not re-run.
+  traffic_scales: [0.0, 0.5, 1.5]
+  scenario: normal
+  days: 30
+
+animation:                  # Stage G: best final seed of each method, test day 0
+  enabled: true
+  video_window: ["07:00", "10:00"]

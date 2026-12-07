@@ -1,0 +1,15 @@
+# Virtual environment & Python caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Generated caches, large raw data, and training runs
+cache/
+data/
+runs/
+
+# Backup / OS files
+*.bak_before_fix
+.DS_Store
+Thumbs.db

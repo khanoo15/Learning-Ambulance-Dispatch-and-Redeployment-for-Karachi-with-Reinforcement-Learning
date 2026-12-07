@@ -1,0 +1,66 @@
+# Overrides for the real Karachi network. Load on top of default.yaml:
+#   --config config/default.yaml config/karachi.yaml
+# Fleet size and call volume are placeholders: calibrate them to published
+# Aman Foundation / Rescue 1122 figures before reporting results.
+
+data:
+  source: osm
+  place: "Karachi, Pakistan"
+  # A bounding box keeps the study area to the urban districts and keeps the
+  # download small. [north, south, east, west]
+  bbox: [25.05, 24.80, 67.25, 66.95]
+  # Population raster (people per pixel), WorldPop Pakistan 2020 constrained, 100 m.
+  # Without it, demand follows road-intersection density. Needs: pip install rasterio
+  worldpop_tif: data/raw/pak_ppp_2020_constrained.tif
+
+  # Ambulance stations: OSM features with ANY of these tags, duplicates within
+  # station_dedupe_m merged. n_stations: all = use every station found.
+  n_stations: all
+  # Keep every OSM station, then add model-placed sites until there are at least this
+  # many. OSM has only 18 stations in the area (after merging duplicates), leaving ~24%
+  # of demand more than 4 km from a station; 25 adds 7 sites in the worst-covered areas
+  # (about 6% beyond 4 km). Set to null to use only the OSM stations.
+  min_stations: 25
+  station_tags: {emergency: ambulance_station, amenity: ambulance_station}
+  station_dedupe_m: 100
+
+  # Hospitals: emergency_only = only amenity=hospital with emergency=yes (all of them
+  #   then take urgent AND non-urgent patients);
+  #   filtered = emergency=yes first, then the largest other hospitals up to max_hospitals;
+  #   all = every amenity=hospital feature (includes many small clinics).
+  hospital_mode: emergency_only
+  max_hospitals: 40              # used by hospital_mode: filtered
+  # Features closer than this count as one hospital. 250 m merges the second
+  # "Indus Hospital" entry, 225 m from Civil Hospital, into Civil Hospital.
+  hospital_dedupe_m: 250
+  # Manual corrections, because OSM's emergency=yes tag is incomplete. Matching is
+  # case-insensitive "name contains". check_data.py lists what each pattern matched.
+  hospital_include_names:
+    - Abbasi Shaheed
+    - Indus Hospital
+    - National Institute of Cardiovascular
+    - Qatar Hospital
+    - Dow University Hospital
+  hospital_exclude_names:
+    - maternity
+    - modern clinics
+    - medical school
+    - shaukat khanum
+    - hospital & medical college   # second OSM entry for Liaquat National Hospital
+    - dialysis                     # Indus Hospital dialysis units, not emergency departments
+    - cardiology                   # "Qatar Hospital - Cardiology", part of Qatar Hospital (366 m away)
+  # Hospitals not mapped as a hospital in OSM, by coordinates (always urgent-capable).
+  # JPMC: OSM only has its sub-units (Eye Ward-11, the nursing school, the BMSI hostel);
+  # these coordinates are the centre of those three points, on the JPMC campus.
+  # Lyari General Hospital and Saifee Hospital are not in OSM; coordinates from Google Maps.
+  extra_hospitals:
+    - {name: "Jinnah Postgraduate Medical Centre (JPMC)", lat: 24.8496, lon: 67.0482}
+    - {name: "Lyari General Hospital", lat: 24.8715, lon: 66.9938}
+    - {name: "Saifee Hospital", lat: 24.931362, lon: 67.038315}
+  n_zones: 7
+
+fleet:
+  n_ambulances: 35
+
+demand:
+  calls_per_day: 450

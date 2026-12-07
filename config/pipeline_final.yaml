@@ -1,0 +1,37 @@
+# Reduced full-run settings sized for a 3-day deadline (8-core machine).
+workers: 7
+methods: [dqn, ppo]
+budget: {smooth_checks: 3, tolerance_min: 0.2, margin: 0.25, round_to: 50, min_days: 100, max_days: 2000}
+tuning:
+  n_configs: 8
+  days_fraction: 0.5
+  checks: 6
+  val_days: 5
+  score_last_checks: 3
+  sampler_seed: 123
+  space:
+    dqn:
+      lr: [3.0e-5, 1.0e-4, 3.0e-4]
+      target_update: [250, 500, 1000]
+      eps_decay_steps: [15000, 30000, 60000]
+      batch_size: [64, 128, 256]
+      train_every: [1, 2]
+    ppo:
+      lr: [1.0e-4, 3.0e-4]
+      ent_coef: [0.0, 0.003, 0.01]
+      rollout_steps: [1024, 2048, 4096]
+      epochs: [4, 10]
+confirm: {top_k: 2, seeds: [0, 1, 2]}
+final:
+  seeds: [0, 1, 2]
+  val_every_days: 20
+  val_days: 5
+  ablation: true
+  ablation_variants:
+    dueling: {dueling: true}
+    per: {per: true}
+    nstep: {n_step: 3}
+    rainbowlite: {dueling: true, per: true, n_step: 3}
+evaluation: {days: 30, scenarios: [normal, high_closure, surge, reduced_fleet], ablation_scenarios: [normal]}
+sensitivity: {enabled: true, traffic_scales: [0.0, 0.5, 1.5], scenario: normal, days: 30}
+animation: {enabled: true, video_window: ["08:00", "08:30"]}

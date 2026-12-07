@@ -1,0 +1,16 @@
+# Tiny settings for `scripts/pipeline.py --quick`: checks the whole chain runs.
+# The numbers it produces mean nothing.
+workers: 2
+pilot: {days: 30, val_every_days: 5, val_days: 2}
+budget: {smooth_checks: 2, round_to: 10, min_days: 20, max_days: 30}
+tuning: {n_configs: 3, days_fraction: 0.5, checks: 3, val_days: 2, score_last_checks: 2}
+confirm: {top_k: 2, seeds: [0, 1]}
+final:
+  seeds: [0, 1]
+  val_every_days: 10
+  val_days: 2
+  ablation_variants:
+    rainbowlite: {dueling: true, per: true, n_step: 3}
+evaluation: {days: 3, scenarios: [normal, high_closure], ablation_scenarios: [normal]}
+sensitivity: {traffic_scales: [0.5, 1.5], days: 3}
+animation: {video_window: ["08:00", "08:30"]}
